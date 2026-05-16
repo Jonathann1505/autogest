@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean
+  image         String?
+  password      String?
+  role          Role      @default(USER)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  vehiculos     Vehiculo[]
+  sessions      Session[]
+  accounts      Account[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Vehiculo {
+  id            String          @id @default(cuid())
+  placa         String          @unique
+  marca         String
+  modelo        String
+  color         String
+  kilometraje   Int
+  anio          Int
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mantenimientos Mantenimiento[]
+  alertas       Alerta[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model Mantenimiento {
+  id          String           @id @default(cuid())
+  vehiculoId  String
+  vehiculo    Vehiculo         @relation(fields: [vehiculoId], references: [id], onDelete: Cascade)
+  tipo        TipoMantenimiento
+  fecha       DateTime
+  kilometraje Int
+  descripcion String
+  costo       Float
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Alerta {
+  id          String        @id @default(cuid())
+  vehiculoId  String
+  vehiculo    Vehiculo      @relation(fields: [vehiculoId], references: [id], onDelete: Cascade)
+  tipo        TipoAlerta
+  mensaje     String
+  fechaLimite DateTime?
+  kmLimite    Int?
+  activa      Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum TipoMantenimiento {
+  ACEITE
+  LLANTAS
+  BATERIA
+  TECNOMECANICA
+  SOAT
+  FRENOS
+  ALINEACION
+  OTRO
+}
+
+enum TipoAlerta {
+  CAMBIO_ACEITE
+  VENCIMIENTO_SOAT
+  TECNOMECANICA
+  MANTENIMIENTO_PREVENTIVO
+  REVISION_KILOMETRAJE
+}
